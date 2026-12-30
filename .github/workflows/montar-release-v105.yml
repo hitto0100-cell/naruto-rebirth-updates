@@ -1,0 +1,24 @@
+name: Montar release v1.0.5
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar partes vc10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download vc10-partes --repo "$GITHUB_REPOSITORY" --pattern 'vc10.apk.part-*' --dir partes
+          test "$(ls partes/vc10.apk.part-* | wc -l)" = "18"
+      - name: Remontar conferir
+        run: |
+          cat partes/vc10.apk.part-* > Naruto_Rebirth_ptBR_Altare_v11_vc10-1.0.5.apk
+          echo "36ea185febbe42e877efdfcc058faf01805926fd096095e4f6f0c82b6e828940  Naruto_Rebirth_ptBR_Altare_v11_vc10-1.0.5.apk" | sha256sum -c -
+      - name: Criar pre-release v1.0.5 so APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.5 Naruto_Rebirth_ptBR_Altare_v11_vc10-1.0.5.apk --repo "$GITHUB_REPOSITORY" --prerelease --title "Naruto Rebirth 1.0.5" --notes "Atualizacao 1.0.5: PULAR do tutorial visivel, DOACOES, ajuste de tela e correcoes de saldos e ninjas. Instale por cima da versao anterior; sua conta continua a mesma."
