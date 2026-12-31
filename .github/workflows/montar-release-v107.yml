@@ -1,0 +1,25 @@
+name: Montar release v1.0.7
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Baixar APK do Drive, conferir e publicar
+        run: |
+          set -eux
+          APK="Naruto_Rebirth_ptBR_Altare_v11_vc13-1.0.7.apk"
+          curl -L --fail --retry 3 -o "$APK" "https://drive.usercontent.google.com/download?id=1IC6lgvuAbiuGsSCFTmLab8diPSk4r1IV&export=download&confirm=t" || true
+          if [ ! -f "$APK" ] || [ "$(stat -c%s "$APK")" != "926324826" ]; then
+            pip install -q gdown
+            gdown 1IC6lgvuAbiuGsSCFTmLab8diPSk4r1IV -O "$APK"
+          fi
+          ls -l "$APK"
+          test "$(stat -c%s "$APK")" = "926324826"
+          echo "3308935a713d432e9497df7daa357e93bde4a1574ffea6502aeb7092b864a29b  $APK" | sha256sum -c -
+          printf '%s\n' 'Atualizacao obrigatoria 1.0.7 (vc13).' '' 'Instale por cima da versao atual, sem desinstalar. Seu save e mantido.' '' "SHA-256: 3308935a713d432e9497df7daa357e93bde4a1574ffea6502aeb7092b864a29b" > notas.md
+          gh release create v1.0.7 "$APK" --repo "$GITHUB_REPOSITORY" --target main --title "Naruto Rebirth 1.0.7" --notes-file notas.md --prerelease
