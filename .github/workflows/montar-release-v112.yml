@@ -1,0 +1,49 @@
+name: montar-release-v112
+
+on:
+  workflow_dispatch:
+    inputs:
+      drive_id:
+        description: "ID do arquivo no Google Drive (APK v12)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar APK do Drive e conferir
+        env:
+          DRIVE_ID: ${{ inputs.drive_id }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install -q gdown
+          gdown --id "$DRIVE_ID" -O Naruto_Rebirth_ptBR_Altare_v12_vc18-1.0.12.apk
+          ls -l Naruto_Rebirth_ptBR_Altare_v12_vc18-1.0.12.apk
+          test "$(stat -c%s Naruto_Rebirth_ptBR_Altare_v12_vc18-1.0.12.apk)" = "927067882"
+          echo "7f74d7fc91b26d319f89cd520cea4f314293db1567f5c7e22dd4066de2cfa795  Naruto_Rebirth_ptBR_Altare_v12_vc18-1.0.12.apk" | sha256sum -c -
+      - name: Criar release v1.0.12
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cat > latest.json <<'JSON'
+          {
+            "alg": "SHA256withECDSA",
+            "key_id": "ota-2026-02",
+            "manifest_b64": "eyJhcGsiOnsiY2VydF9zaGEyNTYiOiI5MDA0N2E3NmEwNGExYjExZDdjODJhYTM1YWQzZDhhODNkZjQzZDU5ZGE5NjZlZmNkOWFmMDJkNDI5OWI2ZDdjIiwicGFja2FnZSI6ImNvbS5tZW5neXUuaGVuZ2Jhbmh1b3lpbmcuZXhwZXJ0MjAiLCJzaGEyNTYiOiI3Zjc0ZDdmYzkxYjI2ZDMxOWY4OWNkNTIwY2VhNGYzMTQyOTNkYjE1NjdmNWM3ZTIyZGQ0MDY2ZGUyY2ZhNzk1Iiwic2l6ZSI6OTI3MDY3ODgyLCJ1cmwiOiJodHRwczovL2dpdGh1Yi5jb20vaGl0dG8wMTAwLWNlbGwvbmFydXRvLXJlYmlydGgtdXBkYXRlcy9yZWxlYXNlcy9kb3dubG9hZC92MS4wLjEyL05hcnV0b19SZWJpcnRoX3B0QlJfQWx0YXJlX3YxMl92YzE4LTEuMC4xMi5hcGsiLCJ2ZXJzaW9uX2NvZGUiOjE4fSwiY2hhbmdlbG9nIjpbIkF0dWFsaXphw6fDo28gb2JyaWdhdMOzcmlhIDEuMC4xMjogdmVyc8OjbyBhbnRpZ2EgYmxvcXVlYWRhLCBzZW0gRGVwb2lzLiIsIlF1ZW0gZXN0w6EgbmEgdmVyc8OjbyBub3ZhIG7Do28gZmljYSB0cmF2YWRvIG5hIHZlcmlmaWNhw6fDo28uIiwiVmVyaWZpY2HDp8OjbyByZWZvcsOnYWRhOiBlc3BlbGhvcyBBbHRhcmUgZSBlcnJvIGV4cGxpY2FkbyBuYSB0ZWxhLiJdLCJjaGFubmVsIjoicHJvZHVjYW8iLCJleHBpcmVzX2F0X21zIjoxODE0Mzc4ODAyNjEyLCJpc3N1ZWRfYXRfbXMiOjE3OTg4MjY4MDI2MTIsImtleV9pZCI6Im90YS0yMDI2LTAyIiwibWFuZGF0b3J5Ijp0cnVlLCJtYW5pZmVzdF9zZXEiOjEyLCJtb2RlIjoibm9ybWFsIiwicm9sbG91dF9wZXJjZW50IjoxMDAsInNjaGVtYSI6Im5hcnV0by1hdXRvdXBkYXRlL3YyIiwidXBkYXRlX3R5cGUiOiJhcGsiLCJ2ZXJzaW9uIjoiMS4wLjEyIiwidmVyc2lvbl9jb2RlIjoxMDAxMn0=",
+            "signature_b64": "MEUCIGtm8vXy1GxCXYZEB1eZbP4Ag28PZqJElrw5BwxlmS/9AiEA2q5xSK0oDlxTadW3RX8M1vhqficf418I6NTtG639aAg="
+          }
+          JSON
+          cat > notes.md <<'EOF'
+          Naruto Rebirth pt-BR Altare v12 (1.0.12, versionCode 18). Manifesto seq12.
+
+          APK: Naruto_Rebirth_ptBR_Altare_v12_vc18-1.0.12.apk (927067882 bytes)
+          SHA-256: 7f74d7fc91b26d319f89cd520cea4f314293db1567f5c7e22dd4066de2cfa795
+          EOF
+          gh release create v1.0.12 Naruto_Rebirth_ptBR_Altare_v12_vc18-1.0.12.apk latest.json --title "Naruto Rebirth pt-BR Altare v12 (1.0.12)" --notes-file notes.md --latest --prerelease
