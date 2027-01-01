@@ -40,10 +40,11 @@ jobs:
             "signature_b64": "MEUCIGtm8vXy1GxCXYZEB1eZbP4Ag28PZqJElrw5BwxlmS/9AiEA2q5xSK0oDlxTadW3RX8M1vhqficf418I6NTtG639aAg="
           }
           JSON
+          cp latest.json manifest-producao.json
           cat > notes.md <<'EOF'
           Naruto Rebirth pt-BR Altare v12 (1.0.12, versionCode 18). Manifesto seq12.
 
           APK: Naruto_Rebirth_ptBR_Altare_v12_vc18-1.0.12.apk (927067882 bytes)
           SHA-256: 7f74d7fc91b26d319f89cd520cea4f314293db1567f5c7e22dd4066de2cfa795
           EOF
-          gh release create v1.0.12 Naruto_Rebirth_ptBR_Altare_v12_vc18-1.0.12.apk latest.json --title "Naruto Rebirth pt-BR Altare v12 (1.0.12)" --notes-file notes.md --latest --prerelease
+          gh release create v1.0.12 Naruto_Rebirth_ptBR_Altare_v12_vc18-1.0.12.apk latest.json manifest-producao.json --title "Naruto Rebirth pt-BR Altare v12 (1.0.12)" --notes-file notes.md --latest
