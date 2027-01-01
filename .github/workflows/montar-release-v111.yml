@@ -28,5 +28,5 @@ jobs:
           ls -l "$APK"
           test "$(stat -c%s "$APK")" = "927063786"
           echo "2481e940e7cfd6f5773212530e6ac11dbef560bc6a57f152ebf2d3b3be0566fa  $APK" | sha256sum -c -
-          printf '%s\n' 'Atualizacao obrigatoria 1.0.11 (vc17).' '' 'Instale por cima da versao atual, sem desinstalar.' '' 'SHA256: 2481e940e7cfd6f5773212530e6ac11dbef560bc6a57f152ebf2d3b3be0566fa' > notas.txt
+          printf '%s\n' 'Atualizacao obrigatoria 1.0.11 (vc17).' '' 'Instale por cima da versao atual, sem desinstalar. Seu save e mantido.' '' 'SHA-256: 2481e940e7cfd6f5773212530e6ac11dbef560bc6a57f152ebf2d3b3be0566fa' > notas.txt
           gh release create v1.0.11 "$APK" --repo "$GITHUB_REPOSITORY" --target main --title "Naruto Rebirth 1.0.11 (vc17)" --notes-file notas.txt --prerelease
