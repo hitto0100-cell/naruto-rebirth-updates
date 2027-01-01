@@ -1,0 +1,88 @@
+name: Montar release v114 (1.0.14)
+
+on:
+  workflow_dispatch:
+    inputs:
+      drive_id:
+        description: "ID do arquivo no Google Drive (APK v14 vc20 1.0.14)"
+        required: true
+        type: string
+      nome_release:
+        description: "Titulo da release"
+        required: false
+        type: string
+        default: "Naruto Rebirth pt-BR - v1.0.14 (v14 vc20, manifesto seq14)"
+      notas_release:
+        description: "Notas da release"
+        required: false
+        type: string
+        default: "Atualizacao obrigatoria 1.0.14 (v14 vc20, manifesto seq14). Versao antiga bloqueada, sem Depois. Quem estiver online na versao antiga deve sair e entrar de novo para atualizar. Escala dos personagens corrigida, RECRUTAR sem quadrado e Parar Auto funcionando."
+
+permissions:
+  contents: write
+
+env:
+  TAG: v1.0.14
+  APK: Naruto_Rebirth_ptBR_Altare_v14_vc20-1.0.14.apk
+  TAMANHO_ESPERADO: "927084266"
+  SHA_ESPERADO: b185cb19c4df0df8ee42da63134371bba9ceccd614d39e90b828263e0fff73e0
+
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar APK do Drive
+        env:
+          DRIVE_ID: ${{ inputs.drive_id }}
+        run: |
+          set -euo pipefail
+          test -n "$DRIVE_ID"
+          curl -fL --retry 5 --retry-delay 10 -o "$APK" "https://drive.usercontent.google.com/download?id=${DRIVE_ID}&export=download&confirm=t"
+          ls -l "$APK"
+          file "$APK"
+
+      - name: Conferir tamanho e SHA-256
+        run: |
+          set -euo pipefail
+          TAMANHO=$(stat -c%s "$APK")
+          echo "tamanho=$TAMANHO esperado=$TAMANHO_ESPERADO"
+          test "$TAMANHO" = "$TAMANHO_ESPERADO"
+          echo "$SHA_ESPERADO  $APK" | sha256sum -c -
+
+      - name: Gerar manifesto seq14 e latest.json
+        run: |
+          set -euo pipefail
+          cat > manifest-producao.json <<'JSON'
+          {
+            "key_id": "ota-2026-02",
+            "alg": "SHA256withECDSA",
+            "manifest_b64": "eyJhcGsiOnsiY2VydF9zaGEyNTYiOiI5MDA0N2E3NmEwNGExYjExZDdjODJhYTM1YWQzZDhhODNkZjQzZDU5ZGE5NjZlZmNkOWFmMDJkNDI5OWI2ZDdjIiwicGFja2FnZSI6ImNvbS5tZW5neXUuaGVuZ2Jhbmh1b3lpbmcuZXhwZXJ0MjAiLCJzaGEyNTYiOiJiMTg1Y2IxOWM0ZGYwZGY4ZWU0MmRhNjMxMzQzNzFiYmE5Y2VjY2Q2MTRkMzllOTBiODI4MjYzZTBmZmY3M2UwIiwic2l6ZSI6OTI3MDg0MjY2LCJ1cmwiOiJodHRwczovL2dpdGh1Yi5jb20vaGl0dG8wMTAwLWNlbGwvbmFydXRvLXJlYmlydGgtdXBkYXRlcy9yZWxlYXNlcy9kb3dubG9hZC92MS4wLjE0L05hcnV0b19SZWJpcnRoX3B0QlJfQWx0YXJlX3YxNF92YzIwLTEuMC4xNC5hcGsiLCJ2ZXJzaW9uX2NvZGUiOjIwfSwiY2hhbmdlbG9nIjpbIkF0dWFsaXphw6fDo28gb2JyaWdhdMOzcmlhIDEuMC4xNDogdmVyc8OjbyBhbnRpZ2EgYmxvcXVlYWRhLCBzZW0gRGVwb2lzLiIsIlF1ZW0gZXN0aXZlciBvbmxpbmUgbmEgdmVyc8OjbyBhbnRpZ2EgZGV2ZSBzYWlyIGUgZW50cmFyIGRlIG5vdm8gcGFyYSBhdHVhbGl6YXIuIiwiRXNjYWxhIGRvcyBwZXJzb25hZ2VucyBjb3JyaWdpZGEsIFJFQ1JVVEFSIHNlbSBxdWFkcmFkbyBlIFBhcmFyIEF1dG8gZnVuY2lvbmFuZG8uIl0sImNoYW5uZWwiOiJwcm9kdWNhbyIsImV4cGlyZXNfYXRfbXMiOjE4MTQzODkwMDA2NzMsImlzc3VlZF9hdF9tcyI6MTc5ODgzNzAwMDY3Mywia2V5X2lkIjoib3RhLTIwMjYtMDIiLCJtYW5kYXRvcnkiOnRydWUsIm1hbmlmZXN0X3NlcSI6MTQsIm1vZGUiOiJub3JtYWwiLCJyb2xsb3V0X3BlcmNlbnQiOjEwMCwic2NoZW1hIjoibmFydXRvLWF1dG91cGRhdGUvdjIiLCJ1cGRhdGVfdHlwZSI6ImFwayIsInZlcnNpb24iOiIxLjAuMTQiLCJ2ZXJzaW9uX2NvZGUiOjEwMDE0fQ==",
+            "signature_b64": "MEUCIQCCGWbR5squO++3QzhagEVEWv/69PL7m5lJsBAlkmEneQIgOUdVL0fE+/Cu7fYLdmQMePlqccuEojTrg6SpNGVbyIQ="
+          }
+          JSON
+          cat > latest.json <<JSON
+          {
+            "version": "1.0.14",
+            "version_code": 20,
+            "apk": "$APK",
+            "sha256": "$SHA_ESPERADO",
+            "size": $TAMANHO_ESPERADO,
+            "notes": "Atualizacao obrigatoria 1.0.14: versao antiga bloqueada, sem Depois. Quem estiver online na versao antiga deve sair e entrar de novo para atualizar. Escala dos personagens corrigida, RECRUTAR sem quadrado e Parar Auto funcionando."
+          }
+          JSON
+          python3 -m json.tool manifest-producao.json
+          python3 -m json.tool latest.json
+
+      - name: Criar release Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITULO: ${{ inputs.nome_release }}
+          NOTAS: ${{ inputs.notas_release }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" "$APK" manifest-producao.json latest.json \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$TITULO" \
+            --notes "$NOTAS" \
+            --latest
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY"
