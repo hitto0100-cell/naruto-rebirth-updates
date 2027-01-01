@@ -1,0 +1,33 @@
+name: Montar release v1.0.11
+on:
+  workflow_dispatch:
+    inputs:
+      drive_id:
+        description: "ID do APK vc17 TESTE no Drive Estudos muse reikai"
+        required: true
+        default: "1ZkAMB6-R7nXzZuHL18IzEEPppLdeRCj5"
+        type: string
+permissions:
+  contents: write
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      DRIVE_ID: ${{ inputs.drive_id }}
+    steps:
+      - name: Baixar APK do Drive, conferir e publicar
+        run: |
+          set -eux
+          test -n "$DRIVE_ID"
+          APK="Naruto_Rebirth_ptBR_Altare_v11_vc17-1.0.10.apk"
+          curl -L --fail --retry 3 -o "$APK" "https://drive.usercontent.google.com/download?id=${DRIVE_ID}&export=download&confirm=t" || true
+          if [ ! -f "$APK" ] || [ "$(stat -c%s "$APK")" != "927063786" ]; then
+            pip install -q gdown
+            gdown "$DRIVE_ID" -O "$APK"
+          fi
+          ls -l "$APK"
+          test "$(stat -c%s "$APK")" = "927063786"
+          echo "2481e940e7cfd6f5773212530e6ac11dbef560bc6a57f152ebf2d3b3be0566fa  $APK" | sha256sum -c -
+          printf '%s\n' 'Atualizacao obrigatoria 1.0.10 (vc17).' '' 'Instale por cima da versao atual, sem desinstalar. Seu save e mantido.' '' "SHA-256: 2481e940e7cfd6f5773212530e6ac11dbef560bc6a57f152ebf2d3b3be0566fa" > notas.md
+          gh release create v1.0.11 "$APK" --repo "$GITHUB_REPOSITORY" --target main --title "Naruto Rebirth 1.0.10" --notes-file notas.md --prerelease
