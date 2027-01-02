@@ -1,0 +1,69 @@
+name: Montar release v115 (1.0.15)
+
+on:
+  workflow_dispatch:
+    inputs:
+      drive_id:
+        description: "ID do arquivo do APK v15 vc21 1.0.15 no Google Drive (vazio = usa o padrao abaixo)"
+        required: false
+        default: "1porAkY8WzE3yBFh4MrxN4Faq2Sa88Fmh"
+      title:
+        description: "Titulo da release"
+        required: false
+        default: "Naruto Rebirth pt-BR - v1.0.15 (v15 vc21, manifesto seq15)"
+      notes:
+        description: "Notas da release"
+        required: false
+        default: "Atualizacao obrigatoria 1.0.15: versao antiga bloqueada, sem Depois. Quem estiver online na versao antiga deve sair e entrar de novo para atualizar. Descricoes de habilidades: parte dos textos agora fala em Efeitos. Pular batalha: toque duplo nao envia o comando duas vezes. Expedicao: aviso quando o Pular ainda nao esta liberado na dificuldade. Auto fases: aviso ao desligar lutando manualmente."
+
+permissions:
+  contents: write
+
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TAG: v1.0.15
+      APK: Naruto_Rebirth_ptBR_Altare_v15_vc21-1.0.15.apk
+      TAMANHO: "927084266"
+      SHA: c462a5d7c4b1a18e07c126e050e5704b0b92c6230523324ad8bca069fbc3c808
+      DRIVE_PADRAO: 1porAkY8WzE3yBFh4MrxN4Faq2Sa88Fmh
+    steps:
+      - name: Baixar APK do Drive, conferir tamanho e SHA, criar release e manifesto assinado
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRIVE_ID: ${{ inputs.drive_id }}
+          TITLE: ${{ inputs.title }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          ID="${DRIVE_ID:-$DRIVE_PADRAO}"
+          echo "Drive ID: $ID"
+          curl -sL "https://drive.usercontent.google.com/download?id=${ID}&export=download&confirm=t" -o "$APK"
+          ls -l "$APK"
+          test "$(stat -c%s "$APK")" = "$TAMANHO"
+          echo "$SHA  $APK" | sha256sum -c -
+          cat > manifest.json <<'MANIFESTO'
+          {
+            "manifest_b64": "eyJhcGsiOnsiY2VydF9zaGEyNTYiOiI5MDA0N2E3NmEwNGExYjExZDdjODJhYTM1YWQzZDhhODNkZjQzZDU5ZGE5NjZlZmNkOWFmMDJkNDI5OWI2ZDdjIiwicGFja2FnZSI6ImNvbS5tZW5neXUuaGVuZ2Jhbmh1b3lpbmcuZXhwZXJ0MjAiLCJzaGEyNTYiOiJjNDYyYTVkN2M0YjFhMThlMDdjMTI2ZTA1MGU1NzA0YjBiOTJjNjIzMDUyMzMyNGFkOGJjYTA2OWZiYzNjODA4Iiwic2l6ZSI6OTI3MDg0MjY2LCJ1cmwiOiJodHRwczovL2dpdGh1Yi5jb20vaGl0dG8wMTAwLWNlbGwvbmFydXRvLXJlYmlydGgtdXBkYXRlcy9yZWxlYXNlcy9kb3dubG9hZC92MS4wLjE1L05hcnV0b19SZWJpcnRoX3B0QlJfQWx0YXJlX3YxNV92YzIxLTEuMC4xNS5hcGsiLCJ2ZXJzaW9uX2NvZGUiOjIxfSwiY2hhbmdlbG9nIjpbIkF0dWFsaXphw6fDo28gb2JyaWdhdMOzcmlhIDEuMC4xNTogdmVyc8OjbyBhbnRpZ2EgYmxvcXVlYWRhLCBzZW0gRGVwb2lzLiIsIlF1ZW0gZXN0aXZlciBvbmxpbmUgbmEgdmVyc8OjbyBhbnRpZ2EgZGV2ZSBzYWlyIGUgZW50cmFyIGRlIG5vdm8gcGFyYSBhdHVhbGl6YXIuIiwiRGVzY3Jpw6fDtWVzIGRlIGhhYmlsaWRhZGVzOiBwYXJ0ZSBkb3MgdGV4dG9zIGFnb3JhIGZhbGEgZW0gRWZlaXRvcy4iLCJQdWxhciBiYXRhbGhhOiB0b3F1ZSBkdXBsbyBuw6NvIGVudmlhIG8gY29tYW5kbyBkdWFzIHZlemVzLiIsIkV4cGVkacOnw6NvOiBhdmlzbyBxdWFuZG8gbyBQdWxhciBhaW5kYSBuw6NvIGVzdMOhIGxpYmVyYWRvIG5hIGRpZmljdWxkYWRlLiIsIkF1dG8gZmFzZXM6IGF2aXNvIGFvIGRlc2xpZ2FyIGx1dGFuZG8gbWFudWFsbWVudGUuIl0sImNoYW5uZWwiOiJwcm9kdWNhbyIsImV4cGlyZXNfYXRfbXMiOjE4MTQ0MjA1MjYyODEsImlzc3VlZF9hdF9tcyI6MTc5ODg2ODUyNjI4MSwia2V5X2lkIjoib3RhLTIwMjYtMDIiLCJtYW5kYXRvcnkiOnRydWUsIm1hbmlmZXN0X3NlcSI6MTUsIm1vZGUiOiJub3JtYWwiLCJyb2xsb3V0X3BlcmNlbnQiOjEwMCwic2NoZW1hIjoibmFydXRvLWF1dG91cGRhdGUvdjIiLCJ1cGRhdGVfdHlwZSI6ImFwayIsInZlcnNpb24iOiIxLjAuMTUiLCJ2ZXJzaW9uX2NvZGUiOjEwMDE1fQ==",
+            "signature_b64": "MEUCIQC7HFp1V7ghrE/3KZDr85RNTFrBylmUZYnTk6l95LJ1CAIgeykef1bD83nb0SSCAL33lJn88XHz2dqg1XVb0HBzlpo="
+          }
+          MANIFESTO
+          cat manifest.json
+          cat > latest.json <<'LATEST'
+          {
+            "version": "1.0.15",
+            "version_code": 21,
+            "notes": "Atualizacao obrigatoria 1.0.15: versao antiga bloqueada, sem Depois; quem estiver online na versao antiga deve sair e entrar de novo. Descricoes em Efeitos, Pular batalha sem comando duplicado, avisos na Expedicao e no Auto fases."
+          }
+          LATEST
+          cat latest.json
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG ja existe; enviando/substituindo assets."
+            gh release upload "$TAG" "$APK" manifest.json latest.json --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --latest --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" "$APK" manifest.json latest.json --title "$TITLE" --notes "$NOTES" --latest --repo "$GITHUB_REPOSITORY"
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY"
